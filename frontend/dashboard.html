@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — MafiaVerse</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="pb-nav">
+
+<nav class="navbar">
+    <a href="dashboard.html" class="navbar-brand">🎭 MafiaVerse</a>
+    <div class="navbar-user">
+        <span id="nav-username">...</span>
+        <button class="btn btn-outline btn-sm" onclick="doLogout()">Logout</button>
+    </div>
+</nav>
+
+<div class="container-wide" style="padding-top:20px; padding-bottom:20px">
+
+    <!-- Profile Stats -->
+    <div class="card" style="margin-bottom:16px">
+        <div style="display:flex; align-items:center; gap:16px; margin-bottom:16px">
+            <div style="font-size:2.4rem" id="user-avatar">🎭</div>
+            <div>
+                <div style="font-family:'Cinzel',serif; font-size:1.1rem; color:var(--gold)" id="profile-username">Loading...</div>
+                <div style="font-size:0.78rem; color:var(--text-dim)">MafiaVerse Player</div>
+            </div>
+        </div>
+        <div class="grid-2">
+            <div class="stat-box">
+                <div class="stat-num" id="stat-wins">-</div>
+                <div class="stat-label">Total Wins</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-num" id="stat-matches">-</div>
+                <div class="stat-label">Total Matches</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-num" id="stat-losses">-</div>
+                <div class="stat-label">Losses</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-num" id="stat-winrate">-</div>
+                <div class="stat-label">Win Rate</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="section-header">Quick Actions</div>
+
+    <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px">
+        <a href="room.html" class="btn btn-primary" style="text-decoration:none">
+            🏠 Create or Join Room
+        </a>
+        <a href="leaderboard.html" class="btn btn-gold" style="text-decoration:none">
+            🏆 Leaderboard
+        </a>
+        <a href="reports.html" class="btn btn-blue" style="text-decoration:none">
+            📊 Reports & Stats
+        </a>
+    </div>
+
+    <!-- How to Play -->
+    <div class="section-header">How to Play</div>
+    <div class="card">
+        <div style="font-size:0.85rem; color:var(--text-dim); line-height:2">
+            <div>1️⃣ <strong style="color:var(--text)">Room banao</strong> ya dost ka code lo</div>
+            <div>2️⃣ <strong style="color:var(--text)">Game start karo</strong> (min 4 players)</div>
+            <div>3️⃣ <strong style="color:var(--text)">Secret role dekho</strong> — Mafia, Doctor, Detective ya Villager</div>
+            <div>4️⃣ <strong style="color:var(--text)">Raat</strong> mein apna action karo</div>
+            <div>5️⃣ <strong style="color:var(--text)">Din</strong> mein vote karo suspect ko eliminate karo</div>
+            <div>6️⃣ <strong style="color:var(--text)">Jeetne</strong> ke liye ya saari Mafia maro ya Mafia = Villagers karo</div>
+        </div>
+    </div>
+
+    <!-- Active game warning -->
+    <div id="active-game-banner" style="display:none; margin-top:16px">
+        <div class="alert alert-warning">
+            ⚠️ Tumhari ek game chal rahi hai!
+            <button class="btn btn-gold btn-sm" style="margin-top:8px; display:block" onclick="goToActiveGame()">Game Rejoin Karo</button>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+    <a href="dashboard.html" class="active"><span>🏠</span><span>Home</span></a>
+    <a href="room.html"><span>🚪</span><span>Room</span></a>
+    <a href="leaderboard.html"><span>🏆</span><span>Ranks</span></a>
+    <a href="reports.html"><span>📊</span><span>Stats</span></a>
+</nav>
+
+<script src="js/config.js"></script>
+<script>
+    requireLogin();
+    document.getElementById("nav-username").textContent = getUsername() || "Player";
+
+    async function loadProfile() {
+        try {
+            const data = await apiCall("/users/profile");
+            document.getElementById("profile-username").textContent = data.username;
+            document.getElementById("user-avatar").textContent = data.avatar || "🎭";
+            document.getElementById("stat-wins").textContent = data.stats.total_wins;
+            document.getElementById("stat-matches").textContent = data.stats.total_matches;
+            document.getElementById("stat-losses").textContent = data.stats.total_losses;
+            document.getElementById("stat-winrate").textContent = data.stats.win_rate;
+        } catch(e) {
+            if (e.message.includes("401") || e.message.toLowerCase().includes("token")) {
+                clearToken();
+                window.location.href = "login.html";
+            }
+        }
+    }
+
+    function goToActiveGame() {
+        const gid = getGameState("game_id");
+        if (gid) window.location.href = `game.html?game_id=${gid}`;
+    }
+
+    function checkActiveGame() {
+        const gid = getGameState("game_id");
+        if (gid) document.getElementById("active-game-banner").style.display = "block";
+    }
+
+    function doLogout() {
+        clearToken();
+        localStorage.removeItem("mafiaverse_game_id");
+        localStorage.removeItem("mafiaverse_room_code");
+        window.location.href = "login.html";
+    }
+
+    loadProfile();
+    checkActiveGame();
+</script>
+</body>
+</html>

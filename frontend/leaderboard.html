@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaderboard — MafiaVerse</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="pb-nav">
+
+<nav class="navbar">
+    <a href="dashboard.html" class="navbar-brand">🎭 MafiaVerse</a>
+    <div class="navbar-user"><span id="nav-username">...</span></div>
+</nav>
+
+<div class="container" style="padding-top:20px; padding-bottom:20px">
+
+    <div style="text-align:center; margin-bottom:20px">
+        <div style="font-size:2rem; margin-bottom:4px">🏆</div>
+        <div style="font-family:'Cinzel',serif; font-size:1.3rem; color:var(--gold)">Hall of Fame</div>
+        <div style="font-size:0.78rem; color:var(--text-dark)">Top 10 MafiaVerse Players</div>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; margin-bottom:12px">
+        <button class="btn btn-outline btn-sm" onclick="loadLeaderboard()">🔄 Refresh</button>
+    </div>
+
+    <div id="lb-list">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- My Rank -->
+    <div id="my-rank-card" class="card" style="margin-top:16px; display:none">
+        <div class="section-header">Tumhari Stats</div>
+        <div class="info-row">
+            <span class="info-label">Username</span>
+            <span class="info-value" id="my-username">-</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Total Matches</span>
+            <span class="info-value" id="my-matches">-</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Wins</span>
+            <span class="info-value" id="my-wins">-</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Win Rate</span>
+            <span class="info-value" id="my-winrate">-</span>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+    <a href="dashboard.html"><span>🏠</span><span>Home</span></a>
+    <a href="room.html"><span>🚪</span><span>Room</span></a>
+    <a href="leaderboard.html" class="active"><span>🏆</span><span>Ranks</span></a>
+    <a href="reports.html"><span>📊</span><span>Stats</span></a>
+</nav>
+
+<script src="js/config.js"></script>
+<script>
+    requireLogin();
+    const myUsername = getUsername();
+    document.getElementById("nav-username").textContent = myUsername || "Player";
+
+    async function loadLeaderboard() {
+        const el = document.getElementById("lb-list");
+        el.innerHTML = '<div class="spinner"></div>';
+        try {
+            const data = await apiCall("/leaderboard/top");
+            const lb = data.leaderboard || [];
+
+            if (lb.length === 0) {
+                el.innerHTML = `<div class="empty-state"><div class="empty-icon">🏆</div><div>Abhi koi data nahi hai</div><div style="font-size:0.8rem; margin-top:6px">Game khelo!</div></div>`;
+                return;
+            }
+
+            const rankEmoji = ["🥇","🥈","🥉"];
+            el.innerHTML = lb.map((p, i) => {
+                const isMe = p.username === myUsername;
+                const rankCls = i < 3 ? `lb-rank-${i+1}` : "";
+                return `
+                <div class="lb-row" style="${isMe ? 'border-color:var(--gold); background:rgba(212,172,13,0.06)' : ''}">
+                    <div class="lb-rank ${rankCls}">${rankEmoji[i] || p.rank}</div>
+                    <div class="lb-name">
+                        ${p.username}
+                        ${isMe ? '<span class="badge badge-gold" style="font-size:0.65rem; margin-left:4px">You</span>' : ''}
+                    </div>
+                    <div>
+                        <div class="lb-wins">${p.total_wins} Wins</div>
+                        <div class="lb-stat">${p.total_matches} Games · ${p.win_rate}</div>
+                    </div>
+                </div>`;
+            }).join("");
+        } catch(e) {
+            el.innerHTML = `<div class="alert alert-danger">${e.message}</div>`;
+        }
+    }
+
+    async function loadMyProfile() {
+        try {
+            const data = await apiCall("/users/profile");
+            document.getElementById("my-rank-card").style.display = "block";
+            document.getElementById("my-username").textContent = data.username;
+            document.getElementById("my-matches").textContent = data.stats.total_matches;
+            document.getElementById("my-wins").textContent = data.stats.total_wins;
+            document.getElementById("my-winrate").textContent = data.stats.win_rate;
+        } catch(e) {}
+    }
+
+    loadLeaderboard();
+    loadMyProfile();
+</script>
+</body>
+</html>

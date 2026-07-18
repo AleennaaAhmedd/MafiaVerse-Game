@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waiting Room — MafiaVerse</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="dashboard.html" class="navbar-brand">🎭 MafiaVerse</a>
+    <div class="navbar-user"><span id="nav-username">...</span></div>
+</nav>
+
+<div class="container" style="padding-top:20px; padding-bottom:30px">
+
+    <div class="card" style="margin-bottom:16px; text-align:center">
+        <div style="font-size:0.75rem; color:var(--text-dim); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.1em">Room Code</div>
+        <div id="room-code-big" style="font-family:'Cinzel',serif; font-size:2.2rem; color:var(--red); letter-spacing:0.18em; font-weight:700"></div>
+        <button class="btn btn-outline btn-sm" style="width:auto; margin:10px auto 0" onclick="copyRoomCode()">📋 Copy Code</button>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+        <div class="section-header">Room Info</div>
+        <div class="info-row">
+            <span class="info-label">Room Name</span>
+            <span class="info-value" id="room-name">-</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Players</span>
+            <span class="info-value" id="room-players">-</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Status</span>
+            <span class="info-value" id="room-status">-</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Minimum</span>
+            <span class="info-value">4 Players</span>
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+        <div class="section-header">Waiting for Players...</div>
+        <div style="text-align:center; padding:20px 0; color:var(--text-dim)">
+            <div style="font-size:2rem; margin-bottom:8px; animation: spin 2s linear infinite; display:inline-block">⏳</div>
+            <div id="wait-msg" style="font-size:0.88rem">Dosto ka intezaar karo...</div>
+            <div style="font-size:0.78rem; color:var(--text-dark); margin-top:8px">Page auto-refresh hoga</div>
+        </div>
+    </div>
+
+    <div id="host-section" style="display:none">
+        <div class="alert alert-warning" style="margin-bottom:12px">
+            👑 Tum is room ke host ho! Sab players join ho jaayein to game start karo.
+        </div>
+        <button class="btn btn-primary" onclick="startGame()" id="start-btn">
+            🎭 Game Start Karo!
+        </button>
+        <div id="start-err" class="alert alert-danger" style="display:none; margin-top:10px"></div>
+    </div>
+
+    <div id="guest-section" style="display:none">
+        <div class="alert alert-info">
+            ⏳ Host ke game start karne ka intezaar karo...
+        </div>
+    </div>
+
+    <button class="btn btn-outline" style="margin-top:12px" onclick="refreshInfo()">
+        🔄 Refresh Status
+    </button>
+</div>
+
+<style>
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+<script src="js/config.js"></script>
+<script>
+    requireLogin();
+    document.getElementById("nav-username").textContent = getUsername() || "Player";
+
+    const params = new URLSearchParams(window.location.search);
+    const roomCode = params.get("code") || getGameState("room_code");
+    let isHost = false;
+    let autoRefreshTimer = null;
+
+    if (!roomCode) {
+        window.location.href = "room.html";
+    }
+
+    document.getElementById("room-code-big").textContent = roomCode;
+
+    async function refreshInfo() {
+        try {
+            const data = await apiCall(`/room/${roomCode}`);
+            document.getElementById("room-name").textContent = data.room_name;
+            document.getElementById("room-players").textContent = data.players;
+            document.getElementById("room-status").textContent = data.status;
+
+            // Check if game started
+            if (data.status === "playing") {
+                clearInterval(autoRefreshTimer);
+                showMsg("Game shuru ho gaya! 🎭", "success");
+                setTimeout(() => {
+                    // Game ID nikalna hoga we redirect to game.html and let it figure out
+                    window.location.href = `game-find.html?room_code=${roomCode}`;
+                }, 1000);
+                return;
+            }
+
+            // Host check
+            const myUsername = getUsername();
+            isHost = (data.host_id !== undefined); // simplified
+
+            const hostSec = document.getElementById("host-section");
+            const guestSec = document.getElementById("guest-section");
+
+            // We store host status in localStorage when room is created
+            const storedCode = getGameState("room_code");
+            const amHost = (storedCode === roomCode && localStorage.getItem("mafiaverse_is_host") === "true");
+
+            if (amHost) {
+                hostSec.style.display = "block";
+                guestSec.style.display = "none";
+            } else {
+                hostSec.style.display = "none";
+                guestSec.style.display = "block";
+            }
+        } catch(e) {
+            showMsg(e.message, "error");
+        }
+    }
+
+    async function startGame() {
+        const btn = document.getElementById("start-btn");
+        const errEl = document.getElementById("start-err");
+        errEl.style.display = "none";
+        btn.disabled = true;
+        btn.textContent = "Starting...";
+
+        try {
+            const data = await apiCall(`/game/start/${roomCode}`, "POST");
+            saveGameState("game_id", data.game_id);
+            showMsg("Game shuru ho gaya! 🎭", "success");
+            setTimeout(() => window.location.href = `game.html?game_id=${data.game_id}`, 800);
+        } catch(e) {
+            errEl.textContent = e.message;
+            errEl.style.display = "flex";
+            btn.disabled = false;
+            btn.textContent = "🎭 Game Start Karo!";
+        }
+    }
+
+    function copyRoomCode() {
+        navigator.clipboard.writeText(roomCode).then(() => {
+            showMsg("Code copy ho gaya! 📋", "success");
+        }).catch(() => showMsg(`Code: ${roomCode}`, "info"));
+    }
+
+    // Set host flag if this user created the room (set in room.html)
+    // We check from room.html flow
+    const fromCreate = document.referrer.includes("room.html") || 
+                       localStorage.getItem("mafiaverse_just_created") === roomCode;
+
+    if (fromCreate) {
+        localStorage.setItem("mafiaverse_is_host", "true");
+        localStorage.setItem("mafiaverse_just_created", roomCode);
+    }
+
+    refreshInfo();
+    // Auto refresh every 4 seconds
+    autoRefreshTimer = setInterval(refreshInfo, 4000);
+</script>
+</body>
+</html>

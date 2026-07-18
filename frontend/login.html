@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login — MafiaVerse</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page-center">
+    <div class="container" style="width:100%">
+        <div class="logo-area">
+            <span class="logo-icon">🎭</span>
+            <div class="logo-title">MafiaVerse</div>
+            <div class="logo-sub">Multiplayer Mafia Game</div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Welcome Back</div>
+
+            <div id="err-box" class="alert alert-danger" style="display:none"></div>
+
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="username" placeholder="Tumhara username" autocomplete="off">
+            </div>
+
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" placeholder="Password">
+            </div>
+
+            <button class="btn btn-primary" id="login-btn" onclick="doLogin()">
+                Login
+            </button>
+
+            <p class="text-center mt-16" style="font-size:0.85rem; color:var(--text-dim)">
+                Account nahi hai?
+                <a href="signup.html" class="link">Sign Up</a>
+            </p>
+        </div>
+
+        <p class="text-center mt-16" style="font-size:0.75rem; color:var(--text-dark)">
+            OSSD Project — UMT Section Y6
+        </p>
+    </div>
+</div>
+
+<script src="js/config.js"></script>
+<script>
+    redirectIfLoggedIn();
+
+    async function doLogin() {
+        const username = document.getElementById("username").value.trim();
+        const password = document.getElementById("password").value;
+        const errBox   = document.getElementById("err-box");
+        const btn      = document.getElementById("login-btn");
+
+        errBox.style.display = "none";
+
+        if (!username || !password) {
+            errBox.textContent = "Username aur password dono bharo!";
+            errBox.style.display = "flex";
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<div class="spinner" style="width:18px;height:18px;margin:0;border-width:2px"></div>';
+
+        try {
+            const data = await apiCall("/users/login", "POST", { username, password });
+            saveToken(data.access_token, data.username);
+            showMsg(`Welcome back, ${data.username}! 🎭`, "success");
+            setTimeout(() => window.location.href = "dashboard.html", 900);
+        } catch (err) {
+            errBox.textContent = err.message;
+            errBox.style.display = "flex";
+            btn.disabled = false;
+            btn.textContent = "Login";
+        }
+    }
+
+    document.addEventListener("keydown", e => {
+        if (e.key === "Enter") doLogin();
+    });
+</script>
+</body>
+</html>

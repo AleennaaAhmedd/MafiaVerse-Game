@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports — MafiaVerse</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="pb-nav">
+
+<nav class="navbar">
+    <a href="dashboard.html" class="navbar-brand">🎭 MafiaVerse</a>
+    <div class="navbar-user"><span id="nav-username">...</span></div>
+</nav>
+
+<div class="container" style="padding-top:20px; padding-bottom:20px">
+
+    <div style="font-family:'Cinzel',serif; font-size:1.1rem; color:var(--gold); margin-bottom:16px; text-align:center">
+        📊 Reports & Statistics
+    </div>
+
+    <!-- My Performance -->
+    <div class="section-header">Meri Performance</div>
+    <div class="card" style="margin-bottom:16px">
+        <div id="my-perf-content">
+            <div class="spinner"></div>
+        </div>
+        <button class="btn btn-outline btn-sm" style="margin-top:10px" onclick="loadMyPerf()">🔄 Refresh</button>
+    </div>
+
+    <!-- Game Stats -->
+    <div class="section-header">Overall Game Stats (NumPy)</div>
+    <div class="card" style="margin-bottom:16px">
+        <div id="game-stats-content">
+            <div class="spinner"></div>
+        </div>
+        <button class="btn btn-outline btn-sm" style="margin-top:10px" onclick="loadGameStats()">🔄 Refresh</button>
+    </div>
+
+    <!-- Role Stats -->
+    <div class="section-header">Role Performance (Pandas)</div>
+    <div class="card" style="margin-bottom:16px">
+        <div id="role-stats-content">
+            <div class="spinner"></div>
+        </div>
+        <button class="btn btn-outline btn-sm" style="margin-top:10px" onclick="loadRoleStats()">🔄 Refresh</button>
+    </div>
+
+    <!-- Export Actions -->
+    <div class="section-header">Export & Charts</div>
+    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px">
+        <button class="btn btn-blue" onclick="exportMatches()">📄 Match History CSV Export</button>
+        <button class="btn btn-blue" onclick="exportLeaderboard()">📄 Leaderboard CSV Export</button>
+        <button class="btn btn-gold" onclick="generateCharts()">📈 Charts Generate Karo</button>
+    </div>
+
+    <!-- Tech News -->
+    <div class="section-header">Latest Tech News (BeautifulSoup Scraper)</div>
+    <div class="card" style="margin-bottom:16px">
+        <div id="news-content">
+            <div style="text-align:center; color:var(--text-dim); font-size:0.85rem; padding:10px">
+                Button dabao news load karne ke liye
+            </div>
+        </div>
+        <button class="btn btn-outline" onclick="loadNews()" style="margin-top:10px">🌐 News Load Karo</button>
+    </div>
+
+    <!-- Community Stats -->
+    <div class="section-header">Community Comparison</div>
+    <div class="card" style="margin-bottom:16px">
+        <div id="community-content">
+            <div class="spinner"></div>
+        </div>
+        <button class="btn btn-outline btn-sm" style="margin-top:10px" onclick="loadCommunity()">🔄 Refresh</button>
+    </div>
+</div>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+    <a href="dashboard.html"><span>🏠</span><span>Home</span></a>
+    <a href="room.html"><span>🚪</span><span>Room</span></a>
+    <a href="leaderboard.html"><span>🏆</span><span>Ranks</span></a>
+    <a href="reports.html" class="active"><span>📊</span><span>Stats</span></a>
+</nav>
+
+<script src="js/config.js"></script>
+<script>
+    requireLogin();
+    document.getElementById("nav-username").textContent = getUsername() || "Player";
+
+    function renderInfoRows(pairs) {
+        return pairs.map(([label, val]) => `
+            <div class="info-row">
+                <span class="info-label">${label}</span>
+                <span class="info-value">${val}</span>
+            </div>`).join("");
+    }
+
+    async function loadMyPerf() {
+        const el = document.getElementById("my-perf-content");
+        el.innerHTML = '<div class="spinner"></div>';
+        try {
+            const d = await apiCall("/reports/my-performance");
+            if (d.message) {
+                el.innerHTML = `<div class="alert alert-info">${d.message}</div>`;
+                return;
+            }
+            el.innerHTML = renderInfoRows([
+                ["Total Matches", d.total_matches],
+                ["Win Rate", d.performance?.win_rate || "-"],
+                ["Total Wins", d.performance?.total_wins || "-"],
+                ["Total Losses", d.performance?.total_losses || "-"],
+                ["Avg Rounds Survived", d.survival_analysis?.avg_rounds_survived || "-"],
+                ["Favorite Role", d.role_analysis?.favorite_role || "-"],
+            ]);
+        } catch(e) {
+            el.innerHTML = `<div class="alert alert-danger">${e.message}</div>`;
+        }
+    }
+
+    async function loadGameStats() {
+        const el = document.getElementById("game-stats-content");
+        el.innerHTML = '<div class="spinner"></div>';
+        try {
+            const d = await apiCall("/reports/game-stats");
+            const data = d.data || d;
+            if (data.message) {
+                el.innerHTML = `<div class="alert alert-info">${data.message}</div>`;
+                return;
+            }
+            const ra = data.rounds_analysis || {};
+            const wa = data.winner_analysis || {};
+            el.innerHTML = renderInfoRows([
+                ["Total Games", data.total_games_played],
+                ["Avg Rounds", ra.average_rounds],
+                ["Min Rounds", ra.min_rounds],
+                ["Max Rounds", ra.max_rounds],
+                ["Median Rounds", ra.median_rounds],
+                ["Mafia Win %", wa.mafia_win_percentage],
+                ["Villager Win %", wa.villager_win_percentage],
+            ]);
+        } catch(e) {
+            el.innerHTML = `<div class="alert alert-danger">${e.message}</div>`;
+        }
+    }
+
+    async function loadRoleStats() {
+        const el = document.getElementById("role-stats-content");
+        el.innerHTML = '<div class="spinner"></div>';
+        try {
+            const d = await apiCall("/reports/role-stats");
+            const stats = d.stats || d;
+            if (stats.message) {
+                el.innerHTML = `<div class="alert alert-info">${stats.message}</div>`;
+                return;
+            }
+            const roleIcons = { Mafia:"😈", Doctor:"💉", Detective:"🔍", Villager:"👤" };
+            el.innerHTML = Object.entries(stats).map(([role, data]) => `
+                <div style="margin-bottom:10px; padding:10px; background:var(--bg3); border-radius:8px; border:1px solid var(--border)">
+                    <div style="font-weight:600; margin-bottom:6px">${roleIcons[role] || ""} ${role}</div>
+                    ${renderInfoRows([
+                        ["Total Games", data.total_games],
+                        ["Wins", data.wins],
+                        ["Win Rate", data.win_rate],
+                    ])}
+                </div>`).join("");
+        } catch(e) {
+            el.innerHTML = `<div class="alert alert-danger">${e.message}</div>`;
+        }
+    }
+
+    async function loadCommunity() {
+        const el = document.getElementById("community-content");
+        el.innerHTML = '<div class="spinner"></div>';
+        try {
+            const d = await apiCall("/reports/community-stats");
+            if (d.message) {
+                el.innerHTML = `<div class="alert alert-info">${d.message}</div>`;
+                return;
+            }
+            const cs = d.community_stats || {};
+            const bp = d.best_player || {};
+            const ma = d.most_active_player || {};
+            el.innerHTML = renderInfoRows([
+                ["Total Players", d.total_players],
+                ["Avg Win Rate", cs.average_win_rate],
+                ["Highest Win Rate", cs.highest_win_rate],
+                ["Best Player", bp.username + " (" + bp.win_rate + ")"],
+                ["Most Active", ma.username + " (" + ma.total_matches + " games)"],
+            ]);
+        } catch(e) {
+            el.innerHTML = `<div class="alert alert-danger">${e.message}</div>`;
+        }
+    }
+
+    async function exportMatches() {
+        try {
+            const d = await apiCall("/reports/export-matches", "POST");
+            showMsg(d.message + " — " + d.file, "success");
+        } catch(e) { showMsg(e.message, "error"); }
+    }
+
+    async function exportLeaderboard() {
+        try {
+            const d = await apiCall("/reports/export-leaderboard", "POST");
+            showMsg(d.message + " — " + d.file, "success");
+        } catch(e) { showMsg(e.message, "error"); }
+    }
+
+    async function generateCharts() {
+        showMsg("Charts ban rahe hain... thoda waqt lagega", "info");
+        try {
+            const d = await apiCall("/reports/generate-charts", "POST");
+            showMsg(d.message + " 📊", "success");
+        } catch(e) { showMsg(e.message, "error"); }
+    }
+
+    async function loadNews() {
+        const el = document.getElementById("news-content");
+        el.innerHTML = '<div class="spinner"></div>';
+        try {
+            const d = await apiCall("/reports/tech-news");
+            const news = d.news || [];
+            if (news.length === 0) {
+                el.innerHTML = `<div class="empty-state"><div>Koi news nahi mili</div></div>`;
+                return;
+            }
+            el.innerHTML = news.slice(0,8).map(n => `
+                <div style="padding:8px 0; border-bottom:1px solid var(--border); font-size:0.82rem">
+                    <a href="${n.link}" target="_blank" style="color:var(--text); text-decoration:none; line-height:1.4">
+                        ${n.title}
+                    </a>
+                </div>`).join("");
+        } catch(e) {
+            el.innerHTML = `<div class="alert alert-danger">${e.message}</div>`;
+        }
+    }
+
+    // Load all on page open
+    loadMyPerf();
+    loadGameStats();
+    loadRoleStats();
+    loadCommunity();
+</script>
+</body>
+</html>

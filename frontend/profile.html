@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile — MafiaVerse</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="pb-nav">
+
+<nav class="navbar">
+    <a href="dashboard.html" class="navbar-brand">🎭 MafiaVerse</a>
+    <div class="navbar-user">
+        <button class="btn btn-outline btn-sm" onclick="doLogout()">Logout</button>
+    </div>
+</nav>
+
+<div class="container" style="padding-top:20px; padding-bottom:20px">
+
+    <!-- Profile Header -->
+    <div class="card" style="margin-bottom:16px; text-align:center">
+        <div id="profile-avatar" style="font-size:3.5rem; margin-bottom:8px">🎭</div>
+        <div id="profile-username" style="font-family:'Cinzel',serif; font-size:1.3rem; color:var(--gold)">Loading...</div>
+        <div id="profile-email" style="font-size:0.8rem; color:var(--text-dim); margin-top:4px">-</div>
+    </div>
+
+    <!-- Stats -->
+    <div class="section-header">Statistics</div>
+    <div class="grid-2" style="margin-bottom:16px">
+        <div class="stat-box">
+            <div class="stat-num" id="stat-wins">-</div>
+            <div class="stat-label">Wins</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-num" id="stat-losses">-</div>
+            <div class="stat-label">Losses</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-num" id="stat-matches">-</div>
+            <div class="stat-label">Total Games</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-num" id="stat-wr">-</div>
+            <div class="stat-label">Win Rate</div>
+        </div>
+    </div>
+
+    <!-- Search other player -->
+    <div class="section-header">Dusre Player Ka Profile Dekho</div>
+    <div class="card" style="margin-bottom:16px">
+        <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="search-user" placeholder="Username daalo" autocomplete="off">
+        </div>
+        <button class="btn btn-primary btn-sm" style="width:auto" onclick="searchProfile()">Search</button>
+
+        <div id="search-result" style="display:none; margin-top:12px">
+            <div class="info-row">
+                <span class="info-label">Username</span>
+                <span class="info-value" id="sr-username">-</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Total Matches</span>
+                <span class="info-value" id="sr-matches">-</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Wins</span>
+                <span class="info-value" id="sr-wins">-</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Win Rate</span>
+                <span class="info-value" id="sr-winrate">-</span>
+            </div>
+        </div>
+    </div>
+
+    <button class="btn btn-danger" onclick="doLogout()">🚪 Logout</button>
+</div>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+    <a href="dashboard.html"><span>🏠</span><span>Home</span></a>
+    <a href="room.html"><span>🚪</span><span>Room</span></a>
+    <a href="leaderboard.html"><span>🏆</span><span>Ranks</span></a>
+    <a href="reports.html"><span>📊</span><span>Stats</span></a>
+</nav>
+
+<script src="js/config.js"></script>
+<script>
+    requireLogin();
+
+    async function loadProfile() {
+        try {
+            const data = await apiCall("/users/profile");
+            document.getElementById("profile-avatar").textContent = data.avatar || "🎭";
+            document.getElementById("profile-username").textContent = data.username;
+            document.getElementById("profile-email").textContent = data.email;
+            document.getElementById("stat-wins").textContent = data.stats.total_wins;
+            document.getElementById("stat-losses").textContent = data.stats.total_losses;
+            document.getElementById("stat-matches").textContent = data.stats.total_matches;
+            document.getElementById("stat-wr").textContent = data.stats.win_rate;
+        } catch(e) {
+            showMsg(e.message, "error");
+        }
+    }
+
+    async function searchProfile() {
+        const uname = document.getElementById("search-user").value.trim();
+        if (!uname) { showMsg("Username daalo!", "error"); return; }
+        try {
+            const d = await apiCall(`/users/${uname}`);
+            document.getElementById("search-result").style.display = "block";
+            document.getElementById("sr-username").textContent = d.username;
+            document.getElementById("sr-matches").textContent = d.total_matches;
+            document.getElementById("sr-wins").textContent = d.total_wins;
+            document.getElementById("sr-winrate").textContent = d.win_rate;
+        } catch(e) {
+            showMsg(e.message, "error");
+        }
+    }
+
+    function doLogout() {
+        clearToken();
+        window.location.href = "login.html";
+    }
+
+    loadProfile();
+</script>
+</body>
+</html>

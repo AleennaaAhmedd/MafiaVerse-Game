@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game — MafiaVerse</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="pb-nav">
+
+<nav class="navbar">
+    <a href="dashboard.html" class="navbar-brand">🎭 MafiaVerse</a>
+    <div class="navbar-user">
+        <span id="nav-phase" class="badge badge-blue">Loading</span>
+        <span id="nav-round" style="font-size:0.78rem; color:var(--text-dim)">R1</span>
+    </div>
+</nav>
+
+<div class="container" style="padding-top:16px; padding-bottom:20px">
+
+    <!-- Loading -->
+    <div id="loading-area">
+        <div class="spinner"></div>
+        <div style="text-align:center; color:var(--text-dim); font-size:0.85rem">Game load ho raha hai...</div>
+    </div>
+
+    <!-- Game Content (hidden until loaded) -->
+    <div id="game-area" style="display:none">
+
+        <!-- Phase Banner -->
+        <div id="phase-banner" class="phase-banner phase-night">🌙 Night Phase</div>
+
+        <!-- My Role Card -->
+        <div id="role-card" class="role-card role-villager" style="margin-bottom:16px">
+            <div class="role-icon" id="role-icon">👤</div>
+            <div class="role-name" id="role-name">Loading...</div>
+            <div class="role-desc" id="role-desc">Tumhara role load ho raha hai...</div>
+            <div style="margin-top:8px">
+                <span id="alive-badge" class="badge badge-green">✅ Alive</span>
+            </div>
+        </div>
+
+        <!-- NIGHT PHASE SECTION -->
+        <div id="night-section" style="display:none">
+            <div class="section-header">🌙 Night Actions</div>
+
+            <!-- Mafia Kill -->
+            <div id="action-mafia" style="display:none">
+                <div class="card" style="margin-bottom:12px">
+                    <div style="font-weight:600; color:var(--red); margin-bottom:12px">😈 Kill Target Chuno</div>
+                    <div class="form-group">
+                        <label>Kon sa player kill karna hai?</label>
+                        <select id="mafia-target">
+                            <option value="">-- Player chuno --</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-danger" onclick="doMafiaKill()">🗡️ Kill</button>
+                    <div id="mafia-done" class="alert alert-success" style="display:none; margin-top:10px">✅ Target set ho gaya!</div>
+                </div>
+            </div>
+
+            <!-- Doctor Save -->
+            <div id="action-doctor" style="display:none">
+                <div class="card" style="margin-bottom:12px">
+                    <div style="font-weight:600; color:var(--green); margin-bottom:12px">💉 Kise Save Karna Hai?</div>
+                    <div class="form-group">
+                        <label>Save karne ke liye player chuno</label>
+                        <select id="doctor-target">
+                            <option value="">-- Player chuno --</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-green" onclick="doDoctorSave()">💉 Save</button>
+                    <div id="doctor-done" class="alert alert-success" style="display:none; margin-top:10px">✅ Player save ho gaya!</div>
+                </div>
+            </div>
+
+            <!-- Detective Check -->
+            <div id="action-detective" style="display:none">
+                <div class="card" style="margin-bottom:12px">
+                    <div style="font-weight:600; color:var(--blue); margin-bottom:12px">🔍 Investigate Karo</div>
+                    <div class="form-group">
+                        <label>Kise investigate karna hai?</label>
+                        <select id="detective-target">
+                            <option value="">-- Player chuno --</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-blue" onclick="doDetectiveCheck()">🔍 Investigate</button>
+                    <div id="detective-result" class="alert" style="display:none; margin-top:10px"></div>
+                </div>
+            </div>
+
+            <!-- Villager night -->
+            <div id="action-villager" style="display:none">
+                <div class="alert alert-info">
+                    😴 Raat hai — soo jao! Mafia, Doctor aur Detective apne actions kar rahe hain...
+                </div>
+            </div>
+
+            <!-- Dead player night -->
+            <div id="action-dead" style="display:none">
+                <div class="alert alert-danger">
+                    💀 Tum maar diye gaye ho! Sirf dekh sakte ho.
+                </div>
+            </div>
+
+            <!-- Resolve Night (visible to all) -->
+            <div style="margin-top:12px">
+                <button class="btn btn-gold" onclick="resolveNight()" id="resolve-btn">
+                    ☀️ Night Khatam Karo (Resolve)
+                </button>
+                <div style="font-size:0.75rem; color:var(--text-dark); margin-top:6px; text-align:center">
+                    Sirf tab dabao jab sab actions ho jayein
+                </div>
+            </div>
+        </div>
+
+        <!-- DAY PHASE SECTION -->
+        <div id="day-section" style="display:none">
+            <div class="section-header">☀️ Day Phase — Discussion</div>
+            <div class="alert alert-warning" style="margin-bottom:16px">
+                💬 Sab aapas mein baat karo aur decide karo kise vote karna hai!
+            </div>
+
+            <div class="card">
+                <div style="font-weight:600; margin-bottom:12px">Alive Players:</div>
+                <div id="day-players-list"></div>
+            </div>
+
+            <button class="btn btn-primary" style="margin-top:12px" onclick="startVoting()">
+                🗳️ Voting Shuru Karo
+            </button>
+        </div>
+
+        <!-- VOTING SECTION -->
+        <div id="voting-section" style="display:none">
+            <div class="section-header">🗳️ Vote Karo — Suspect Ko Eliminate Karo</div>
+
+            <div id="vote-progress" class="alert alert-info" style="margin-bottom:12px"></div>
+
+            <div id="vote-already-done" class="alert alert-success" style="display:none; margin-bottom:12px">
+                ✅ Tumhara vote register ho gaya! Dosto ka intezaar karo.
+            </div>
+
+            <div id="vote-list" class="card">
+                <div style="font-weight:600; margin-bottom:12px">Kise vote karna hai?</div>
+                <div id="vote-buttons"></div>
+                <button class="btn btn-primary" id="cast-vote-btn" onclick="castVote()" style="margin-top:10px">
+                    ✅ Vote Do
+                </button>
+            </div>
+
+            <button class="btn btn-gold" style="margin-top:12px" onclick="getVoteResult()">
+                📊 Vote Result Dekho
+            </button>
+
+            <div id="vote-result-box" class="card" style="display:none; margin-top:12px; text-align:center">
+                <div id="vote-result-content"></div>
+            </div>
+        </div>
+
+        <!-- GAME ENDED SECTION -->
+        <div id="ended-section" style="display:none">
+            <div style="text-align:center; padding:20px 0">
+                <div style="font-size:3rem; margin-bottom:12px" id="winner-icon">🏆</div>
+                <div style="font-family:'Cinzel',serif; font-size:1.5rem; color:var(--gold); margin-bottom:8px" id="winner-text">Game Over!</div>
+                <div id="winner-detail" style="font-size:0.9rem; color:var(--text-dim); margin-bottom:20px"></div>
+                <a href="leaderboard.html" class="btn btn-gold" style="text-decoration:none">🏆 Leaderboard Dekho</a>
+                <a href="room.html" class="btn btn-outline" style="text-decoration:none; margin-top:8px">🎮 Naya Game</a>
+            </div>
+        </div>
+
+        <!-- Game Status / Players -->
+        <div style="margin-top:20px">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px">
+                <div class="section-header" style="margin-bottom:0">Players</div>
+                <button class="btn btn-outline btn-sm" onclick="loadStatus()">🔄</button>
+            </div>
+            <div id="players-status"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+    <a href="dashboard.html"><span>🏠</span><span>Home</span></a>
+    <a href="room.html"><span>🚪</span><span>Room</span></a>
+    <a href="leaderboard.html"><span>🏆</span><span>Ranks</span></a>
+    <a href="reports.html"><span>📊</span><span>Stats</span></a>
+</nav>
+
+<script src="js/config.js"></script>
+<script>
+    requireLogin();
+
+    const params = new URLSearchParams(window.location.search);
+    let gameId = params.get("game_id") || getGameState("game_id");
+    const myUsername = getUsername();
+    let myRole = null;
+    let myAlive = true;
+    let selectedVote = null;
+    let autoTimer = null;
+
+    if (!gameId) {
+        window.location.href = "room.html";
+    }
+
+    saveGameState("game_id", gameId);
+
+    async function init() {
+        try {
+            await loadMyRole();
+            await loadStatus();
+            document.getElementById("loading-area").style.display = "none";
+            document.getElementById("game-area").style.display = "block";
+        } catch(e) {
+            document.getElementById("loading-area").innerHTML =
+                `<div class="alert alert-danger">${e.message} <br><a href="room.html" class="link">Wapas jao</a></div>`;
+        }
+    }
+
+    async function loadMyRole() {
+        const data = await apiCall(`/game/${gameId}/my-role`);
+        myRole = data.role;
+        myAlive = data.is_alive;
+
+        // Role card update
+        const roleColors = {
+            Mafia: "role-mafia",
+            Doctor: "role-doctor",
+            Detective: "role-detective",
+            Villager: "role-villager"
+        };
+        const roleIcons = { Mafia:"😈", Doctor:"💉", Detective:"🔍", Villager:"👤" };
+
+        const card = document.getElementById("role-card");
+        card.className = `role-card ${roleColors[myRole] || "role-villager"}`;
+        document.getElementById("role-icon").textContent = roleIcons[myRole] || "👤";
+        document.getElementById("role-name").textContent = myRole;
+        document.getElementById("role-desc").textContent = data.description;
+
+        const aliveBadge = document.getElementById("alive-badge");
+        if (!myAlive) {
+            aliveBadge.textContent = "💀 Eliminated";
+            aliveBadge.className = "badge badge-red";
+        }
+    }
+
+    async function loadStatus() {
+        const data = await apiCall(`/game/${gameId}/status`);
+        const phase = data.phase;
+        const round = data.round;
+
+        // Nav update
+        document.getElementById("nav-phase").textContent = phase.toUpperCase();
+        document.getElementById("nav-round").textContent = `R${round}`;
+
+        // Phase banner
+        const banner = document.getElementById("phase-banner");
+        const phaseMap = {
+            night: { cls: "phase-night", txt: "🌙 Night Phase — Round " + round },
+            day:   { cls: "phase-day",   txt: "☀️ Day Phase — Round " + round },
+            voting:{ cls: "phase-voting", txt: "🗳️ Voting Phase — Round " + round },
+            ended: { cls: "phase-ended",  txt: "🏆 Game Ended!" }
+        };
+        const pi = phaseMap[phase] || { cls: "phase-day", txt: phase };
+        banner.className = `phase-banner ${pi.cls}`;
+        banner.textContent = pi.txt;
+
+        // Show correct section
+        ["night","day","voting","ended"].forEach(s =>
+            document.getElementById(`${s}-section`).style.display = "none"
+        );
+
+        if (phase === "night") {
+            document.getElementById("night-section").style.display = "block";
+            setupNightActions(data.alive_players);
+            clearInterval(autoTimer);
+        } else if (phase === "day") {
+            document.getElementById("day-section").style.display = "block";
+            setupDayPlayers(data.alive_players);
+            clearInterval(autoTimer);
+        } else if (phase === "voting") {
+            document.getElementById("voting-section").style.display = "block";
+            setupVoteButtons(data.alive_players);
+            loadVotingProgress();
+            // Auto check voting
+            autoTimer = setInterval(loadVotingProgress, 5000);
+        } else if (phase === "ended") {
+            document.getElementById("ended-section").style.display = "block";
+            clearInterval(autoTimer);
+            showWinner(data.winner);
+            // Clear saved game
+            localStorage.removeItem("mafiaverse_game_id");
+        }
+
+        // Players list (bottom)
+        renderPlayersList(data);
+    }
+
+    function renderPlayersList(data) {
+        const el = document.getElementById("players-status");
+        let html = "";
+        if (data.alive_players && data.alive_players.length > 0) {
+            html += `<div class="section-header" style="margin-bottom:6px">Alive (${data.alive_players.length})</div>`;
+            data.alive_players.forEach(name => {
+                const isMe = name === myUsername;
+                html += `<div class="player-item"><div class="player-name">👤 ${name}${isMe ? ' <span class="badge badge-gold" style="font-size:0.65rem">You</span>' : ""}</div><span class="badge badge-green">Alive</span></div>`;
+            });
+        }
+        if (data.dead_players && data.dead_players.length > 0) {
+            html += `<div class="section-header" style="margin-top:12px; margin-bottom:6px">Eliminated (${data.dead_players.length})</div>`;
+            data.dead_players.forEach(p => {
+                html += `<div class="player-item player-dead"><div class="player-name">💀 ${p.username}</div><span class="badge badge-red">${p.role}</span></div>`;
+            });
+        }
+        el.innerHTML = html || "<div class='empty-state'><div>No player data</div></div>";
+    }
+
+    function setupNightActions(alivePlayers) {
+        // Hide all action sections first
+        ["mafia","doctor","detective","villager","dead"].forEach(r =>
+            document.getElementById(`action-${r}`).style.display = "none"
+        );
+
+        if (!myAlive) {
+            document.getElementById("action-dead").style.display = "block";
+            return;
+        }
+
+        if (myRole === "Mafia") {
+            document.getElementById("action-mafia").style.display = "block";
+            populateSelect("mafia-target", alivePlayers.filter(p => p !== myUsername));
+        } else if (myRole === "Doctor") {
+            document.getElementById("action-doctor").style.display = "block";
+            populateSelect("doctor-target", alivePlayers);
+        } else if (myRole === "Detective") {
+            document.getElementById("action-detective").style.display = "block";
+            populateSelect("detective-target", alivePlayers.filter(p => p !== myUsername));
+        } else {
+            document.getElementById("action-villager").style.display = "block";
+        }
+    }
+
+    function setupDayPlayers(alivePlayers) {
+        const el = document.getElementById("day-players-list");
+        el.innerHTML = alivePlayers.map(p =>
+            `<div class="player-item"><span>👤 ${p}${p === myUsername ? ' (You)' : ''}</span></div>`
+        ).join("");
+    }
+
+    function setupVoteButtons(alivePlayers) {
+        const el = document.getElementById("vote-buttons");
+        const others = alivePlayers.filter(p => p !== myUsername);
+        el.innerHTML = others.map(p => `
+            <button class="vote-btn" onclick="selectVote('${p}', this)">
+                <span>👤 ${p}</span>
+                <span id="votes-${p}" style="font-size:0.78rem; color:var(--text-dim)"></span>
+            </button>
+        `).join("");
+    }
+
+    function selectVote(username, btn) {
+        document.querySelectorAll(".vote-btn").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        selectedVote = username;
+    }
+
+    function populateSelect(id, players) {
+        const sel = document.getElementById(id);
+        sel.innerHTML = '<option value="">-- Player chuno --</option>' +
+            players.map(p => `<option value="${p}">${p}</option>`).join("");
+    }
+
+    async function doMafiaKill() {
+        const target = document.getElementById("mafia-target").value;
+        if (!target) { showMsg("Player chuno!", "error"); return; }
+        try {
+            await apiCall(`/night/${gameId}/mafia-kill`, "POST", { target_username: target });
+            document.getElementById("mafia-done").style.display = "flex";
+            showMsg("Target set! ✅", "success");
+        } catch(e) { showMsg(e.message, "error"); }
+    }
+
+    async function doDoctorSave() {
+        const target = document.getElementById("doctor-target").value;
+        if (!target) { showMsg("Player chuno!", "error"); return; }
+        try {
+            await apiCall(`/night/${gameId}/doctor-save`, "POST", { save_username: target });
+            document.getElementById("doctor-done").style.display = "flex";
+            showMsg("Player save ho gaya! 💉", "success");
+        } catch(e) { showMsg(e.message, "error"); }
+    }
+
+    async function doDetectiveCheck() {
+        const target = document.getElementById("detective-target").value;
+        if (!target) { showMsg("Player chuno!", "error"); return; }
+        try {
+            const data = await apiCall(`/night/${gameId}/detective-check`, "POST", { check_username: target });
+            const resEl = document.getElementById("detective-result");
+            resEl.textContent = data.result;
+            resEl.className = data.result.includes("MAFIA") ? "alert alert-danger" : "alert alert-success";
+            resEl.style.display = "flex";
+        } catch(e) { showMsg(e.message, "error"); }
+    }
+
+    async function resolveNight() {
+        const btn = document.getElementById("resolve-btn");
+        btn.disabled = true;
+        btn.textContent = "Processing...";
+        try {
+            const data = await apiCall(`/night/${gameId}/resolve`, "POST");
+            const msgs = data.messages || [];
+            msgs.forEach(m => showMsg(m, "info"));
+            if (data.winner) {
+                setTimeout(() => loadStatus(), 1500);
+            } else {
+                setTimeout(() => { loadStatus(); btn.disabled = false; btn.textContent = "☀️ Night Khatam Karo (Resolve)"; }, 1800);
+            }
+        } catch(e) {
+            showMsg(e.message, "error");
+            btn.disabled = false;
+            btn.textContent = "☀️ Night Khatam Karo (Resolve)";
+        }
+    }
+
+    function startVoting() {
+        // Update phase to voting on server side
+        // Actually voting is available when phase == day
+        // We just switch to voting section visually and let cast vote API handle phase
+        loadStatus();
+    }
+
+    async function castVote() {
+        if (!selectedVote) { showMsg("Kise vote karna hai select karo!", "error"); return; }
+        const btn = document.getElementById("cast-vote-btn");
+        btn.disabled = true;
+        try {
+            await apiCall(`/voting/${gameId}/cast`, "POST", { voted_for_username: selectedVote });
+            document.getElementById("vote-already-done").style.display = "flex";
+            document.getElementById("vote-list").style.display = "none";
+            showMsg("Vote de diya! ✅", "success");
+        } catch(e) {
+            showMsg(e.message, "error");
+            btn.disabled = false;
+        }
+    }
+
+    async function loadVotingProgress() {
+        try {
+            const data = await apiCall(`/voting/${gameId}/status`);
+            const prog = data.voting_progress;
+            const el = document.getElementById("vote-progress");
+            el.textContent = `Votes: ${prog.voted}/${prog.total_alive} — Baaki: ${prog.remaining}`;
+
+            // Update vote counts on buttons
+            if (data.current_votes) {
+                Object.entries(data.current_votes).forEach(([id, cnt]) => {
+                    // We don't have username from ID easily here
+                });
+            }
+        } catch(e) {}
+    }
+
+    async function getVoteResult() {
+        try {
+            const data = await apiCall(`/voting/${gameId}/result`, "POST");
+            const box = document.getElementById("vote-result-box");
+            const content = document.getElementById("vote-result-content");
+            box.style.display = "block";
+
+            if (data.winner) {
+                content.innerHTML = `<div style="font-size:1.5rem; margin-bottom:8px">🏆</div>
+                    <div style="color:var(--gold); font-family:'Cinzel',serif; margin-bottom:6px">${data.winner} Jeet Gaye!</div>
+                    <div style="font-size:0.85rem; color:var(--text-dim)">${data.message}</div>`;
+                clearInterval(autoTimer);
+                setTimeout(() => loadStatus(), 2000);
+            } else {
+                content.innerHTML = `<div style="margin-bottom:8px; font-weight:600">${data.message}</div>
+                    <div style="font-size:0.82rem; color:var(--text-dim)">Agli raat shuru ho rahi hai...</div>`;
+                setTimeout(() => loadStatus(), 2000);
+            }
+        } catch(e) {
+            showMsg(e.message, "error");
+        }
+    }
+
+    function showWinner(winner) {
+        const icons = { Mafia: "😈", Villagers: "🎉" };
+        const texts = { Mafia: "Mafia Jeet Gayi! 😈", Villagers: "Villagers Jeet Gaye! 🎉" };
+        const descs = { Mafia: "Mafia ne sab ko dhoka diya!", Villagers: "Saari Mafia mar gayi!" };
+        document.getElementById("winner-icon").textContent = icons[winner] || "🏆";
+        document.getElementById("winner-text").textContent = texts[winner] || `${winner} Won!`;
+        document.getElementById("winner-detail").textContent = descs[winner] || "";
+    }
+
+    // Auto refresh status every 6 seconds
+    setInterval(() => {
+        if (document.getElementById("game-area").style.display !== "none") {
+            loadStatus();
+        }
+    }, 6000);
+
+    init();
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up — MafiaVerse</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page-center">
+    <div class="container" style="width:100%">
+        <div class="logo-area">
+            <span class="logo-icon">🎭</span>
+            <div class="logo-title">MafiaVerse</div>
+            <div class="logo-sub">Multiplayer Mafia Game</div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Create Account</div>
+
+            <div id="err-box" class="alert alert-danger" style="display:none"></div>
+
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="username" placeholder="Aleena123" maxlength="20" autocomplete="off">
+            </div>
+
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="email" placeholder="aleena@umt.edu.pk" autocomplete="off">
+            </div>
+
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" placeholder="Min 6 characters">
+            </div>
+
+            <div class="form-group">
+                <label>Avatar (optional)</label>
+                <select id="avatar">
+                    <option value="🎭">🎭 Masked</option>
+                    <option value="😈">😈 Devil</option>
+                    <option value="🔍">🔍 Detective</option>
+                    <option value="💉">💉 Doctor</option>
+                    <option value="🗡️">🗡️ Assassin</option>
+                    <option value="👤">👤 Villager</option>
+                    <option value="🌙">🌙 Night Owl</option>
+                </select>
+            </div>
+
+            <button class="btn btn-primary" id="signup-btn" onclick="doSignup()">
+                <span id="btn-text">Create Account</span>
+            </button>
+
+            <p class="text-center mt-16" style="font-size:0.85rem; color:var(--text-dim)">
+                Already have an account?
+                <a href="login.html" class="link">Login</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+<script src="js/config.js"></script>
+<script>
+    redirectIfLoggedIn();
+
+    async function doSignup() {
+        const username = document.getElementById("username").value.trim();
+        const email    = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+        const avatar   = document.getElementById("avatar").value;
+        const errBox   = document.getElementById("err-box");
+        const btn      = document.getElementById("signup-btn");
+
+        errBox.style.display = "none";
+
+        if (!username || !email || !password) {
+            errBox.textContent = "Sab fields bharo!";
+            errBox.style.display = "flex";
+            return;
+        }
+        if (username.length < 3) {
+            errBox.textContent = "Username kam se kam 3 characters ka hona chahiye!";
+            errBox.style.display = "flex";
+            return;
+        }
+        if (password.length < 6) {
+            errBox.textContent = "Password kam se kam 6 characters ka hona chahiye!";
+            errBox.style.display = "flex";
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<div class="spinner" style="width:18px;height:18px;margin:0;border-width:2px"></div>';
+
+        try {
+            await apiCall("/users/signup", "POST", { username, email, password, avatar });
+            showMsg("Account ban gaya! Login karo 🎭", "success");
+            setTimeout(() => window.location.href = "login.html", 1200);
+        } catch (err) {
+            errBox.textContent = err.message;
+            errBox.style.display = "flex";
+            btn.disabled = false;
+            btn.innerHTML = '<span id="btn-text">Create Account</span>';
+        }
+    }
+
+    // Enter key support
+    document.addEventListener("keydown", e => {
+        if (e.key === "Enter") doSignup();
+    });
+</script>
+</body>
+</html>

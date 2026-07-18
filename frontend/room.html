@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Room — MafiaVerse</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="pb-nav">
+
+<nav class="navbar">
+    <a href="dashboard.html" class="navbar-brand">🎭 MafiaVerse</a>
+    <div class="navbar-user">
+        <span id="nav-username">...</span>
+    </div>
+</nav>
+
+<div class="container" style="padding-top:20px; padding-bottom:20px">
+
+    <!-- Tabs -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('create')">🏠 Create Room</button>
+        <button class="tab-btn" onclick="switchTab('join')">🚪 Join Room</button>
+        <button class="tab-btn" onclick="switchTab('browse')">🔍 Browse</button>
+    </div>
+
+    <!-- CREATE ROOM TAB -->
+    <div id="tab-create">
+        <div class="card">
+            <div class="card-title">Create Room</div>
+            <div id="create-err" class="alert alert-danger" style="display:none"></div>
+
+            <div class="form-group">
+                <label>Room Name</label>
+                <input type="text" id="room-name" placeholder="Aleena's Game" maxlength="30">
+            </div>
+
+            <div class="form-group">
+                <label>Max Players (4–12)</label>
+                <select id="max-players">
+                    <option value="4">4 Players</option>
+                    <option value="5">5 Players</option>
+                    <option value="6" selected>6 Players</option>
+                    <option value="7">7 Players</option>
+                    <option value="8">8 Players</option>
+                    <option value="10">10 Players</option>
+                    <option value="12">12 Players</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Room Type</label>
+                <select id="is-private">
+                    <option value="false">🌐 Public (sab dekh sakein)</option>
+                    <option value="true">🔒 Private (sirf code se join)</option>
+                </select>
+            </div>
+
+            <button class="btn btn-primary" onclick="createRoom()">Create Room</button>
+        </div>
+
+        <!-- Room created result -->
+        <div id="room-created" class="card" style="display:none; margin-top:16px; text-align:center">
+            <div style="font-size:2rem; margin-bottom:8px">✅</div>
+            <div style="font-family:'Cinzel',serif; color:var(--gold); margin-bottom:4px">Room Created!</div>
+            <div style="font-size:0.82rem; color:var(--text-dim); margin-bottom:16px">Dosto ko ye code do:</div>
+            <div id="room-code-display" style="font-family:'Cinzel',serif; font-size:2.5rem; color:var(--red); letter-spacing:0.15em; font-weight:700; margin-bottom:16px"></div>
+            <button class="btn btn-outline btn-sm" style="width:auto; margin:0 auto 16px" onclick="copyCode()">📋 Code Copy Karo</button>
+            <div style="font-size:0.8rem; color:var(--text-dim); margin-bottom:16px" id="room-players-info"></div>
+            <button class="btn btn-gold" onclick="goToWaitingRoom()">Waiting Room Mein Jao →</button>
+        </div>
+    </div>
+
+    <!-- JOIN ROOM TAB -->
+    <div id="tab-join" style="display:none">
+        <div class="card">
+            <div class="card-title">Join Room</div>
+            <div id="join-err" class="alert alert-danger" style="display:none"></div>
+
+            <div class="form-group">
+                <label>Room Code</label>
+                <input type="text" id="join-code" placeholder="XK9M2P" maxlength="6"
+                    style="text-transform:uppercase; letter-spacing:0.15em; font-size:1.1rem; text-align:center"
+                    oninput="this.value=this.value.toUpperCase()">
+            </div>
+
+            <button class="btn btn-primary" onclick="joinRoom()">Join Room</button>
+        </div>
+    </div>
+
+    <!-- BROWSE ROOMS TAB -->
+    <div id="tab-browse" style="display:none">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
+            <div class="section-header" style="margin-bottom:0">Available Rooms</div>
+            <button class="btn btn-outline btn-sm" onclick="loadRooms()">🔄 Refresh</button>
+        </div>
+
+        <div id="rooms-list">
+            <div class="spinner"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+    <a href="dashboard.html"><span>🏠</span><span>Home</span></a>
+    <a href="room.html" class="active"><span>🚪</span><span>Room</span></a>
+    <a href="leaderboard.html"><span>🏆</span><span>Ranks</span></a>
+    <a href="reports.html"><span>📊</span><span>Stats</span></a>
+</nav>
+
+<script src="js/config.js"></script>
+<script>
+    requireLogin();
+    document.getElementById("nav-username").textContent = getUsername() || "Player";
+
+    let createdRoomCode = "";
+
+    function switchTab(tab) {
+        ["create","join","browse"].forEach(t => {
+            document.getElementById(`tab-${t}`).style.display = "none";
+        });
+        document.querySelectorAll(".tab-btn").forEach((b,i) => {
+            b.classList.remove("active");
+        });
+        document.getElementById(`tab-${tab}`).style.display = "block";
+        const idx = ["create","join","browse"].indexOf(tab);
+        document.querySelectorAll(".tab-btn")[idx].classList.add("active");
+        if (tab === "browse") loadRooms();
+    }
+
+    async function createRoom() {
+        const name = document.getElementById("room-name").value.trim();
+        const maxP = parseInt(document.getElementById("max-players").value);
+        const priv = document.getElementById("is-private").value === "true";
+        const errBox = document.getElementById("create-err");
+        errBox.style.display = "none";
+
+        if (!name) {
+            errBox.textContent = "Room ka naam do!";
+            errBox.style.display = "flex";
+            return;
+        }
+
+        try {
+            const data = await apiCall("/room/create", "POST", {
+                room_name: name,
+                max_players: maxP,
+                is_private: priv
+            });
+            createdRoomCode = data.room_code;
+            document.getElementById("room-code-display").textContent = data.room_code;
+            document.getElementById("room-players-info").textContent =
+                `${data.current_players}/${data.max_players} players — Min 4 chahiye game start karne ke liye`;
+            document.getElementById("room-created").style.display = "block";
+            saveGameState("room_code", data.room_code);
+            showMsg("Room ban gaya! 🎉", "success");
+        } catch(e) {
+            errBox.textContent = e.message;
+            errBox.style.display = "flex";
+        }
+    }
+
+    async function joinRoom() {
+        const code = document.getElementById("join-code").value.trim().toUpperCase();
+        const errBox = document.getElementById("join-err");
+        errBox.style.display = "none";
+
+        if (code.length < 4) {
+            errBox.textContent = "Valid room code daalo!";
+            errBox.style.display = "flex";
+            return;
+        }
+
+        try {
+            const data = await apiCall("/room/join", "POST", { room_code: code });
+            saveGameState("room_code", code);
+            showMsg(`Room join ho gaya! 🎭`, "success");
+            setTimeout(() => window.location.href = `waiting.html?code=${code}`, 900);
+        } catch(e) {
+            errBox.textContent = e.message;
+            errBox.style.display = "flex";
+        }
+    }
+
+    async function loadRooms() {
+        const el = document.getElementById("rooms-list");
+        el.innerHTML = '<div class="spinner"></div>';
+        try {
+            const data = await apiCall("/room/available");
+            if (!data.rooms || data.rooms.length === 0) {
+                el.innerHTML = `<div class="empty-state"><div class="empty-icon">🚪</div><div>Koi room available nahi hai</div><div style="font-size:0.8rem;margin-top:6px">Apna room banao!</div></div>`;
+                return;
+            }
+            el.innerHTML = data.rooms.map(r => `
+                <div class="card" style="margin-bottom:10px; padding:14px">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">
+                        <div style="font-weight:600">${r.room_name}</div>
+                        <span class="badge badge-green">${r.players}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center">
+                        <div style="font-family:monospace; font-size:1rem; color:var(--gold); letter-spacing:0.1em">${r.room_code}</div>
+                        <button class="btn btn-primary btn-sm" onclick="quickJoin('${r.room_code}')">Join</button>
+                    </div>
+                </div>
+            `).join("");
+        } catch(e) {
+            el.innerHTML = `<div class="alert alert-danger">${e.message}</div>`;
+        }
+    }
+
+    async function quickJoin(code) {
+        try {
+            await apiCall("/room/join", "POST", { room_code: code });
+            saveGameState("room_code", code);
+            showMsg("Room join ho gaya! 🎭", "success");
+            setTimeout(() => window.location.href = `waiting.html?code=${code}`, 900);
+        } catch(e) {
+            showMsg(e.message, "error");
+        }
+    }
+
+    function copyCode() {
+        navigator.clipboard.writeText(createdRoomCode).then(() => {
+            showMsg("Code copy ho gaya! 📋", "success");
+        }).catch(() => {
+            showMsg(`Code: ${createdRoomCode}`, "info");
+        });
+    }
+
+    function goToWaitingRoom() {
+        window.location.href = `waiting.html?code=${createdRoomCode}`;
+    }
+</script>
+</body>
+</html>
